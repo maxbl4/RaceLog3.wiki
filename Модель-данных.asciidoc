@@ -1,46 +1,42 @@
 ====ОСНОВА====
+Raw checkpoint 
+{
+	RiderId: string - any string, may be rfid id, or number entered manually
+	Timestamp: DateTime always UTC
+	Sequemce: long - Sequential id of checkpoint. Think again, possibly it is not needed. 
+	MetadataId: uuid - logic grouping of checkpoints
+}
+Metadata 
+{
+	MetadataId
+	... any data. E.g. text description of race or event
+	RoundId?
+}
 
-`Raw checkpoint `
-`{`
-	`RiderId: string - any string, may be rfid id, or number entered manually`
-	`Timestamp: DateTime always UTC`
-	`Sequemce: long - Sequential id of checkpoint. Think again, possibly it is not needed. `
-	`MetadataId: uuid - logic grouping of checkpoints`
-`}`
-`Metadata `
-`{`
-	`MetadataId`
-	`... any data. E.g. text description of race or event`
-	`RoundId?`
-`}`
-
-`Race`
-`{`
-	`Riders:	Rider/Racer`
-		`{`
-			`Name: FIO`
-			`Identifiers: string[] - all identifier of a rider, usually a number and one or more rfid ids`
-		`}`
-`}`
-
+Race
+{
+	Riders:	Rider/Racer
+		{
+			Name: FIO
+			Identifiers: string[] - all identifier of a rider, usually a number and one or more rfid ids
+		}
+}
 Выше описана минимальная схема исходных данных, чтобы посчитать результаты гонки с одним заездом и одним классом
 По сути нужна всего лишь мапа имени гонщика на массив его идентификаторов. Минимально это номер гонщика и тогда мапа вообще не нужна
 Записали вручную номера гонцев, которые едут через финиш, а программа по ним же посчитала и выдала их в виде рейтинга. Прям как я сделал 
 в субботу.
 
 ====КЛАССЫ====
-
 Дальше, если мы хотим классы, то придётся их ввести как минимум:
-`Race`
-`{`
-	`Riders:	Rider/Racer`
-		`{`
-			`Name: FIO`
-			`Identifiers: string[] - all identifier of a rider, usually a number and one or more rfid ids`
-			`ClassId: string`
-		`}`
-`}`
-
+Race
+{
+	Riders:	Rider/Racer
+		{
+			Name: FIO
+			Identifiers: string[] - all identifier of a rider, usually a number and one or more rfid ids
+			ClassId: string
+		}
+}
 В таком формате очень хороша простота, все данные можно легко положить в одну таблицу и легко заполнить даже на телефоне.
 Но есть минусы: 
 	1. один человек не может быть записан в несколько классов, а такое бывает	
@@ -58,37 +54,33 @@
 	3. Нельзя провести несколько заедов в классе. Для этого придётся расширять схему, см ниже.
 
 ====ЗАЕЗДЫ====
-
-`Race`
-`{`
-	`Classes: Class { ClassId, Name, Description}`
-	`Rounds: Round`
-		`{`
-			`RoundId,`
-			`Classes: ClassId[], // may be empty`
-			`Name,`
-			`Description`
-		`}`
-	`Riders:	Rider/Racer`
-		`{`
-			`Name: FIO`
-			`Identifiers: string[] - all identifier of a rider, usually a number and one or more rfid ids`
-			`ClassId: string`
-		`}`
-`}`
-
+Race
+{
+	Classes: Class { ClassId, Name, Description}
+	Rounds: Round
+		{
+			RoundId,
+			Classes: ClassId[], // may be empty
+			Name,
+			Description
+		}
+	Riders:	Rider/Racer
+		{
+			Name: FIO
+			Identifiers: string[] - all identifier of a rider, usually a number and one or more rfid ids
+			ClassId: string
+		}
+}
 Теперь у нас есть заезды. В своей прошлой модели я делал отдельную таблицу Round-Class, которая позволяла хранить двунаправленную связь. В реальности связь от класса к заездам не особо нужна
 С такими данными можно провести полноценную гонку в несколько классов, несколько заедов и один гонщик может быть в нескольких классах путём клонирования записи.
 Не знаю как записать, плюс или минус. Короче результат гонца имеет двойной ключ RiderId-RoundId, но вроде бы это лучше, чем тройной ключ RiderId-RoundId-ClassId, 
 как было бы если сделать массив классов на Rider.
 
 ====РЕЗУЛЬТАТЫ====
-
 RoundResult {RoundId, RiderId, Position, ResultId? // not sure its needed} - просто кладём куда-то в массив
-
-`ClassResult {`
-	`ClassId: string,`
-	`RoundIds: string[],`
-	`Position,`
-	`Points // we need scoring settings per class. Например, в мотокроссе первый получает 18, второй 16, третий 13, а дальше все на один меньше. Кто ниже 15 места, получают 0`
-	`}`
+ClassResult {
+	ClassId: string,
+	RoundIds: string[],
+	Position,
+	Points // we need scoring settings per class. Например, в мотокроссе первый получает 18, второй 16, третий 13, а дальше все на один меньше. Кто ниже 15 места, получают 0
+	}
